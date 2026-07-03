@@ -1,4 +1,5 @@
-from flask import Flask, render_template, jsonify
+from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify
+from functools import wraps
 import pandas as pd
 import os
 import subprocess
@@ -6,10 +7,12 @@ import sys
 import signal
 import json
 import psutil
+import config
 
 app = Flask(__name__)
+app.secret_key = config.Config.SECRET_KEY
 
-# Clear old data on every restart
+# ─── Clear Old Data on Restart ───────────────────────────────
 if os.path.exists("live_results.csv"):
     os.remove("live_results.csv")
 if os.path.exists("login_logs.csv"):
@@ -18,8 +21,37 @@ if os.path.exists("login_logs.csv"):
 capture_process = None
 login_process = None
 
+# ─── Login System ────────────────────────────────────────────
+USERS = config.Config.USERS
+
+def login_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if 'logged_in' not in session:
+            flash("Please login first", "danger")
+            return redirect(url_for('login'))
+        return f(*args, **kwargs)
+    return decorated_function
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        username = request.form.get('username')
+        password = request.form.get('password')
+        if username in USERS and USERS[username] == password:
+            session['logged_in'] = True
+            flash("Login successful!", "success")
+            return redirect(url_for('dashboard'))
+        flash("Invalid credentials", "danger")
+    return render_template('login.html')
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    return redirect(url_for('login'))
+
+# ─── Kill Process ────────────────────────────────────────────
 def kill_process(proc):
-    """Force kill a process and all its children"""
     if proc is None:
         return
     try:
@@ -35,7 +67,9 @@ def kill_process(proc):
         except:
             pass
 
-@app.route("/")
+# ─── Dashboard ───────────────────────────────────────────────
+@app.route('/')
+@login_required
 def dashboard():
     if os.path.exists("live_results.csv"):
         df = pd.read_csv("live_results.csv")
@@ -106,7 +140,9 @@ def dashboard():
         best_accuracy=best_accuracy,
     )
 
+# ─── Start Capture ───────────────────────────────────────────
 @app.route("/start_capture")
+@login_required
 def start_capture():
     global capture_process, login_process
 
@@ -119,7 +155,9 @@ def start_capture():
 
     return jsonify({"status": "started"})
 
+# ─── Stop Capture ────────────────────────────────────────────
 @app.route("/stop_capture")
+@login_required
 def stop_capture():
     global capture_process, login_process
 
@@ -129,7 +167,6 @@ def stop_capture():
     kill_process(login_process)
     login_process = None
 
-    # Extra safety - kill any remaining python processes running our scripts
     for proc in psutil.process_iter(['pid', 'name', 'cmdline']):
         try:
             cmdline = proc.info['cmdline']
@@ -140,10 +177,12 @@ def stop_capture():
 
     return jsonify({"status": "stopped"})
 
+# ─── Status ──────────────────────────────────────────────────
 @app.route("/status")
+@login_required
 def status():
     capture_running = capture_process is not None and capture_process.poll() is None
     return jsonify({"capture_running": capture_running})
 
 if __name__ == "__main__":
-    app.run(debug=True, port=8080)
+    app.run(debug=config.Config.DEBUG, port=config.Config.PORT)
