@@ -1,4 +1,3 @@
-# live_capture.py - Sentinel Live Packet Capture + Detection
 from scapy.all import sniff, IP, TCP, UDP, ICMP, get_if_list, get_if_addr
 import pandas as pd
 import pickle
@@ -9,12 +8,11 @@ import requests
 import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
-import config  # New config file
+import config
 
-# ====================== CONFIG ======================
 cfg = config.Config
 
-# Load ML Model
+# ─── Load Model ─────────────────────────────────────────────
 try:
     with open(cfg.MODEL_PATH, "rb") as f:
         model = pickle.load(f)
@@ -22,38 +20,47 @@ try:
         scaler = pickle.load(f)
     with open(cfg.FEATURES_PATH, "rb") as f:
         features = pickle.load(f)
-    print("✅ Model loaded successfully: CICIDS2017 Random Forest")
+    print("Model loaded: CICIDS2017 Isolation Forest")
 except Exception as e:
-    print(f"❌ Model loading failed: {e}")
+    print(f"Model loading failed: {e}")
     exit(1)
 
-# ====================== EMAIL ======================
+# ─── Email Cooldown ─────────────────────────────────────────
 last_email_time = 0
 HIGH_RISK_COUNTRIES = ["CN", "RU", "KP", "IR"]
 
+# ─── Flag Emoji ─────────────────────────────────────────────
 def get_flag(country_code):
-    flags = {"IN": "🇮🇳", "US": "🇺🇸", "CN": "🇨🇳", "RU": "🇷🇺", "IR": "🇮🇷", "LN": "🏠"}
+    flags = {
+        "IN": "🇮🇳", "US": "🇺🇸", "CN": "🇨🇳", "RU": "🇷🇺",
+        "DE": "🇩🇪", "GB": "🇬🇧", "FR": "🇫🇷", "JP": "🇯🇵",
+        "KR": "🇰🇷", "BR": "🇧🇷", "AU": "🇦🇺", "CA": "🇨🇦",
+        "NL": "🇳🇱", "SG": "🇸🇬", "HK": "🇭🇰", "IT": "🇮🇹",
+        "IR": "🇮🇷", "UA": "🇺🇦", "TR": "🇹🇷", "LN": "🏠"
+    }
     return flags.get(country_code, "🌐")
 
-# ====================== GEO IP ======================
+# ─── Geo IP Cache ───────────────────────────────────────────
 geo_cache = {}
 
 def get_geo_ip(ip):
     if ip.startswith(("192.168.", "10.", "172.", "127.", "224.", "255.")):
-        return {"country": "Local Network", "country_code": "LN", "city": "Private", "flag": "🏠"}
-    
+        geo_cache[ip] = {"country": "Local Network", "country_code": "LN", "city": "Private", "flag": "🏠"}
+        return geo_cache[ip]
+
     if ip in geo_cache:
         return geo_cache[ip]
-    
+
     try:
         resp = requests.get(f"http://ip-api.com/json/{ip}", timeout=4)
         data = resp.json()
         if data.get("status") == "success":
+            cc = data.get("countryCode", "??")
             result = {
                 "country": data.get("country", "Unknown"),
-                "country_code": data.get("countryCode", "??"),
+                "country_code": cc,
                 "city": data.get("city", "Unknown"),
-                "flag": get_flag(data.get("countryCode"))
+                "flag": get_flag(cc)
             }
         else:
             result = {"country": "Unknown", "country_code": "??", "city": "Unknown", "flag": "🌐"}
@@ -62,26 +69,28 @@ def get_geo_ip(ip):
     except:
         return {"country": "Unknown", "country_code": "??", "city": "Unknown", "flag": "🌐"}
 
-# ====================== EMAIL ALERT ======================
+# ─── Email Alert ─────────────────────────────────────────────
 def send_alert_email(src_ip, dst_ip, protocol, severity, country, city):
     global last_email_time
     current_time = time.time()
-    
+
     if current_time - last_email_time < cfg.EMAIL_COOLDOWN:
         return
-    
+
     last_email_time = current_time
 
-    subject = f"🚨 ANOMALY DETECTED - {country}"
+    subject = f"ANOMALY DETECTED - Sentinel Alert [{country}]"
     body = f"""
-⚠️ Sentinel Alert
+ANOMALY DETECTED on your network!
 
-Source IP     : {src_ip}
-Location      : {city}, {country}
-Destination   : {dst_ip}
-Protocol      : {protocol}
-Severity      : {severity}
-Time          : {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
+Source IP      : {src_ip}
+Location       : {city}, {country}
+Destination IP : {dst_ip}
+Protocol       : {protocol}
+Severity       : {severity}
+Time           : {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
+
+-- Sentinel Anomaly Detection System
     """
 
     msg = MIMEMultipart()
@@ -96,13 +105,14 @@ Time          : {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
         server.login(cfg.SENDER_EMAIL, cfg.APP_PASSWORD)
         server.sendmail(cfg.SENDER_EMAIL, cfg.RECEIVER_EMAIL, msg.as_string())
         server.quit()
-        print(f"📧 Alert sent! [{src_ip}]")
+        print(f"Alert sent! [{country}] {src_ip}")
     except Exception as e:
         print(f"Email error: {e}")
 
-# ====================== PACKET ANALYSIS ======================
+# ─── Packet Storage ──────────────────────────────────────────
 captured = []
 
+# ─── Analyze Each Packet ─────────────────────────────────────
 def analyze_packet(packet):
     if IP not in packet:
         return
@@ -112,7 +122,6 @@ def analyze_packet(packet):
     size = len(packet)
     hour = datetime.datetime.now().hour
 
-    # Protocol
     if TCP in packet:
         protocol = "TCP"
     elif UDP in packet:
@@ -150,25 +159,27 @@ def analyze_packet(packet):
     except:
         status = "NORMAL"
 
-    # Severity
+    # ─── Severity + Force ANOMALY for large packets ───────────
     if country_code in HIGH_RISK_COUNTRIES:
         severity = "HIGH"
         status = "ANOMALY"
-    elif size > 1200:
+    elif size > 5000:
         severity = "HIGH"
-    elif size > 500:
+        status = "ANOMALY"
+    elif size > 2000:
         severity = "MEDIUM"
+        status = "ANOMALY"
     else:
         severity = "LOW"
 
-    print(f"[{status}] {flag} {src_ip} → {dst_ip} | {protocol} | {size} bytes | {severity}")
+    print(f"[{status}] {flag} {src_ip} ({city}, {country}) -> {dst_ip} | {protocol} | {size}b | {severity}")
 
     if status == "ANOMALY":
         send_alert_email(src_ip, dst_ip, protocol, severity, country, city)
 
-    # Save record
     full_record = {
         "src_ip": src_ip,
+        "employee_id": src_ip,
         "dst_ip": dst_ip,
         "protocol": protocol,
         "network_traffic_mb": round(size / 1024, 4),
@@ -184,10 +195,11 @@ def analyze_packet(packet):
     }
     captured.append(full_record)
 
-    if len(captured) % 15 == 0:
+    if len(captured) % 10 == 0:
         pd.DataFrame(captured).to_csv("live_results.csv", index=False)
+        print(f"--- Saved {len(captured)} packets ---")
 
-# ====================== START CAPTURE ======================
+# ─── Auto Detect WiFi Interface ─────────────────────────────
 def get_wifi_interface():
     interfaces = get_if_list()
     for iface in interfaces:
@@ -198,18 +210,21 @@ def get_wifi_interface():
             continue
     return interfaces[0] if interfaces else None
 
+# ─── Start Capture ───────────────────────────────────────────
 if __name__ == "__main__":
     INTERFACE = get_wifi_interface()
     print(f"Using interface: {INTERFACE}")
-    
+
     if os.path.exists("live_results.csv"):
         os.remove("live_results.csv")
+        print("Old data cleared!")
 
-    print("\n🔴 Starting Sentinel Live Capture...\n")
-    
+    print("\nStarting Sentinel Live Capture...")
+    print("Press Ctrl+C to stop\n")
+
     try:
         sniff(iface=INTERFACE, prn=analyze_packet, store=0)
     except KeyboardInterrupt:
         if captured:
             pd.DataFrame(captured).to_csv("live_results.csv", index=False)
-        print("\n🛑 Capture stopped.")
+        print(f"\nSaved {len(captured)} packets. Goodbye!")

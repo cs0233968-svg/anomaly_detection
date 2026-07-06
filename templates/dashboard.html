@@ -1,12 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sentinel - Live Monitoring</title>
-    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Inter:wght@400;600&display=swap"
+        rel="stylesheet">
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
 
         body {
             font-family: 'Inter', sans-serif;
@@ -15,7 +21,6 @@
             min-height: 100vh;
         }
 
-        /* TOP BAR */
         .topbar {
             display: flex;
             justify-content: space-between;
@@ -53,8 +58,6 @@
             border-radius: 4px;
         }
 
-        .logout-btn:hover { background: #e94560; color: white; }
-
         .status-dot {
             width: 10px;
             height: 10px;
@@ -65,11 +68,19 @@
         }
 
         @keyframes pulse {
-            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0,255,136,0.4); }
-            50% { opacity: 0.7; box-shadow: 0 0 0 6px rgba(0,255,136,0); }
+
+            0%,
+            100% {
+                opacity: 1;
+                box-shadow: 0 0 0 0 rgba(0, 255, 136, 0.4)
+            }
+
+            50% {
+                opacity: .7;
+                box-shadow: 0 0 0 6px rgba(0, 255, 136, 0)
+            }
         }
 
-        /* ALERT BANNER */
         .alert-banner {
             display: none;
             background: linear-gradient(90deg, #2d0a0a, #1a1a2e);
@@ -78,22 +89,31 @@
             font-family: 'Share Tech Mono', monospace;
             font-size: 14px;
             color: #e94560;
-            animation: blink-border 1s infinite;
+            animation: blink 1s infinite;
         }
 
-        .alert-banner.show { display: block; }
-
-        @keyframes blink-border {
-            0%, 100% { border-left-color: #e94560; }
-            50% { border-left-color: transparent; }
+        .alert-banner.show {
+            display: block;
         }
 
-        /* CONTROLS */
+        @keyframes blink {
+
+            0%,
+            100% {
+                border-left-color: #e94560
+            }
+
+            50% {
+                border-left-color: transparent
+            }
+        }
+
         .controls {
             display: flex;
             justify-content: center;
             gap: 12px;
             padding: 20px;
+            flex-wrap: wrap;
         }
 
         .btn {
@@ -103,14 +123,29 @@
             font-size: 14px;
             font-weight: 600;
             cursor: pointer;
-            transition: transform 0.1s, opacity 0.2s;
+            transition: transform 0.1s;
         }
 
-        .btn:hover { transform: translateY(-1px); opacity: 0.9; }
-        .btn-start { background: #00ff88; color: #0d0d1a; }
-        .btn-stop { background: #e94560; color: white; }
+        .btn:hover {
+            transform: translateY(-1px);
+            opacity: .9;
+        }
 
-        /* STAT CARDS */
+        .btn-start {
+            background: #00ff88;
+            color: #0d0d1a;
+        }
+
+        .btn-stop {
+            background: #e94560;
+            color: white;
+        }
+
+        .btn-restart {
+            background: #ffa500;
+            color: #0d0d1a;
+        }
+
         .cards {
             display: flex;
             justify-content: center;
@@ -133,13 +168,23 @@
         .card::before {
             content: '';
             position: absolute;
-            top: 0; left: 0; right: 0;
+            top: 0;
+            left: 0;
+            right: 0;
             height: 3px;
         }
 
-        .card.total::before { background: #00b4d8; }
-        .card.normal::before { background: #00ff88; }
-        .card.anomaly::before { background: #e94560; }
+        .card.total::before {
+            background: #00b4d8
+        }
+
+        .card.normal::before {
+            background: #00ff88
+        }
+
+        .card.anomaly::before {
+            background: #e94560
+        }
 
         .card p {
             font-size: 12px;
@@ -155,11 +200,18 @@
             font-weight: 400;
         }
 
-        .card.total h2 { color: #00b4d8; }
-        .card.normal h2 { color: #00ff88; }
-        .card.anomaly h2 { color: #e94560; }
+        .card.total h2 {
+            color: #00b4d8
+        }
 
-        /* CHARTS */
+        .card.normal h2 {
+            color: #00ff88
+        }
+
+        .card.anomaly h2 {
+            color: #e94560
+        }
+
         .charts {
             display: flex;
             justify-content: center;
@@ -184,8 +236,9 @@
             margin-bottom: 16px;
         }
 
-        /* TABLES */
-        .section { padding: 0 30px 30px; }
+        .section {
+            padding: 0 30px 30px;
+        }
 
         .section-title {
             font-family: 'Share Tech Mono', monospace;
@@ -197,8 +250,65 @@
             border-bottom: 1px solid #1e1e3a;
         }
 
-        .section-title.blue { color: #00b4d8; }
-        .section-title.red { color: #e94560; }
+        .section-title.blue {
+            color: #00b4d8
+        }
+
+        .section-title.red {
+            color: #e94560
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-bottom: 14px;
+            padding: 14px;
+            background: #111128;
+            border: 1px solid #1e1e3a;
+            border-radius: 10px;
+        }
+
+        .filter-bar select,
+        .filter-bar input {
+            background: #0d0d1a;
+            border: 1px solid #1e1e3a;
+            color: #c9d1e0;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        .filter-bar select:focus,
+        .filter-bar input:focus {
+            outline: none;
+            border-color: #e94560;
+        }
+
+        .filter-bar button {
+            background: #e94560;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        .filter-bar button.clear-btn {
+            background: #1e1e3a;
+            color: #c9d1e0;
+        }
+
+        .record-count {
+            font-size: 12px;
+            color: #8892a4;
+            margin-bottom: 8px;
+            font-family: 'Share Tech Mono', monospace;
+        }
 
         table {
             width: 100%;
@@ -224,8 +334,13 @@
             font-size: 12px;
         }
 
-        tr:hover td { background: #13132a; }
-        tr.anomaly-row td { background: rgba(233,69,96,0.07); }
+        tr:hover td {
+            background: #13132a;
+        }
+
+        tr.anomaly-row td {
+            background: rgba(233, 69, 96, 0.07);
+        }
 
         .badge {
             display: inline-block;
@@ -235,23 +350,83 @@
             font-weight: 600;
         }
 
-        .badge-anomaly { background: rgba(233,69,96,0.2); color: #e94560; }
-        .badge-normal { background: rgba(0,255,136,0.15); color: #00ff88; }
-        .badge-high { background: rgba(233,69,96,0.2); color: #e94560; }
-        .badge-medium { background: rgba(255,165,0,0.2); color: #ffa500; }
-        .badge-low { background: rgba(255,255,0,0.1); color: #ffff00; }
-        .badge-failed { background: rgba(233,69,96,0.2); color: #e94560; }
-        .badge-success { background: rgba(0,255,136,0.15); color: #00ff88; }
+        .badge-anomaly {
+            background: rgba(233, 69, 96, 0.2);
+            color: #e94560
+        }
+
+        .badge-normal {
+            background: rgba(0, 255, 136, 0.15);
+            color: #00ff88
+        }
+
+        .badge-high {
+            background: rgba(233, 69, 96, 0.2);
+            color: #e94560
+        }
+
+        .badge-medium {
+            background: rgba(255, 165, 0, 0.2);
+            color: #ffa500
+        }
+
+        .badge-low {
+            background: rgba(255, 255, 0, 0.1);
+            color: #ffff00
+        }
+
+        .badge-failed {
+            background: rgba(233, 69, 96, 0.2);
+            color: #e94560
+        }
+
+        .badge-success {
+            background: rgba(0, 255, 136, 0.15);
+            color: #00ff88
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: #111128;
+            border: 1px solid #1e1e3a;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 13px;
+            display: none;
+            z-index: 999;
+        }
+
+        .toast.show {
+            display: block;
+        }
+
+        .toast.green {
+            border-left: 4px solid #00ff88;
+            color: #00ff88;
+        }
+
+        .toast.red {
+            border-left: 4px solid #e94560;
+            color: #e94560;
+        }
+
+        .toast.orange {
+            border-left: 4px solid #ffa500;
+            color: #ffa500;
+        }
     </style>
 </head>
+
 <body>
 
-    <!-- TOP BAR -->
     <div class="topbar">
-        <div style="display:flex; align-items:center; gap:12px;">
+        <div style="display:flex;align-items:center;gap:12px;">
             <span class="logo">SENTINEL</span>
-            <span class="status-dot"></span>
-            <span style="font-size:12px; color:#8892a4;">LIVE MONITORING</span>
+            <span class="status-dot" id="status-dot"></span>
+            <span style="font-size:12px;color:#8892a4;">LIVE MONITORING</span>
         </div>
         <div class="topbar-right">
             <span class="clock" id="clock">--:--:--</span>
@@ -259,18 +434,16 @@
         </div>
     </div>
 
-    <!-- ALERT BANNER -->
     <div class="alert-banner {% if anomalies > 0 %}show{% endif %}">
         ALERT — {{ anomalies }} anomalies detected in current session
     </div>
 
-    <!-- CONTROLS -->
     <div class="controls">
         <button class="btn btn-start" onclick="startCapture()">Start Capture</button>
         <button class="btn btn-stop" onclick="stopCapture()">Stop Capture</button>
+        <button class="btn btn-restart" onclick="restartCapture()">Restart Capture</button>
     </div>
 
-    <!-- STAT CARDS -->
     <div class="cards">
         <div class="card total">
             <p>Total Packets</p>
@@ -286,7 +459,6 @@
         </div>
     </div>
 
-    <!-- CHARTS -->
     <div class="charts">
         <div class="chart-box">
             <h3>Traffic Overview</h3>
@@ -298,7 +470,6 @@
         </div>
     </div>
 
-    <!-- LOGIN ACTIVITY -->
     <div class="section">
         <div class="section-title blue">Login Activity</div>
         <table>
@@ -312,27 +483,59 @@
             </thead>
             <tbody>
                 {% for record in login_records %}
-                <tr {% if record.status == 'FAILED' %}class="anomaly-row"{% endif %}>
+                <tr {% if record.status=='FAILED' %}class="anomaly-row" {% endif %}>
                     <td>{{ record.time }}</td>
                     <td>{{ record.username }}</td>
                     <td>{{ record.ip_address }}</td>
-                    <td>
-                        <span class="badge {% if record.status == 'FAILED' %}badge-failed{% else %}badge-success{% endif %}">
-                            {{ record.status }}
-                        </span>
-                    </td>
+                    <td><span
+                            class="badge {% if record.status == 'FAILED' %}badge-failed{% else %}badge-success{% endif %}">{{
+                            record.status }}</span></td>
                 </tr>
                 {% endfor %}
                 {% if not login_records %}
-                <tr><td colspan="4" style="text-align:center; color:#8892a4; padding:20px;">No login records yet</td></tr>
+                <tr>
+                    <td colspan="4" style="text-align:center;color:#8892a4;padding:20px;">No login records yet</td>
+                </tr>
                 {% endif %}
             </tbody>
         </table>
     </div>
 
-    <!-- NETWORK RECORDS -->
     <div class="section">
         <div class="section-title red">Network Traffic Records</div>
+        <div class="filter-bar">
+            <select id="f-proto" onchange="applyFilters()">
+                <option value="">All Protocols</option>
+                <option>TCP</option>
+                <option>UDP</option>
+                <option>ICMP</option>
+                <option>OTHER</option>
+            </select>
+            <select id="f-status" onchange="applyFilters()">
+                <option value="">All Status</option>
+                <option>ANOMALY</option>
+                <option>NORMAL</option>
+            </select>
+            <select id="f-severity" onchange="applyFilters()">
+                <option value="">All Severity</option>
+                <option>HIGH</option>
+                <option>MEDIUM</option>
+                <option>LOW</option>
+            </select>
+            <select id="f-country" onchange="applyFilters()">
+                <option value="">All Countries</option>
+                {% set countries = [] %}
+                {% for record in all_records %}
+                {% if record.get('country') and record.get('country') not in countries %}
+                {% set _ = countries.append(record.get('country')) %}
+                <option>{{ record.get('country') }}</option>
+                {% endif %}
+                {% endfor %}
+            </select>
+            <input type="text" id="f-ip" placeholder="Search IP..." oninput="applyFilters()" style="width:140px;">
+            <button class="clear-btn" onclick="clearFilters()">Clear</button>
+        </div>
+        <div class="record-count" id="record-count">Showing {{ all_records|length }} records</div>
         <table>
             <thead>
                 <tr>
@@ -349,111 +552,172 @@
                     <th>Status</th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody id="traffic-tbody">
                 {% for record in all_records %}
-                <tr {% if record.status == 'ANOMALY' %}class="anomaly-row"{% endif %}>
-                    <td style="font-size:18px;">{{ record.get('flag', '🌐') }}</td>
-                    <td>{{ record.get('src_ip', record.get('employee_id', '-')) }}</td>
-                    <td>{{ record.get('country', 'Unknown') }}</td>
-                    <td>{{ record.get('city', 'Unknown') }}</td>
-                    <td>{{ record.get('dst_ip', '-') }}</td>
-                    <td>{{ record.get('protocol', '-') }}</td>
+                <tr class="traffic-row {% if record.status == 'ANOMALY' %}anomaly-row{% endif %}"
+                    data-proto="{{ record.get('protocol','') }}" data-status="{{ record.get('status','') }}"
+                    data-severity="{{ record.get('severity','') }}" data-country="{{ record.get('country','') }}"
+                    data-ip="{{ record.get('src_ip', record.get('employee_id','')) }}">
+                    <td style="font-size:18px;">{{ record.get('flag','🌐') }}</td>
+                    <td>{{ record.get('src_ip', record.get('employee_id','-')) }}</td>
+                    <td>{{ record.get('country','Unknown') }}</td>
+                    <td>{{ record.get('city','Unknown') }}</td>
+                    <td>{{ record.get('dst_ip','-') }}</td>
+                    <td>{{ record.get('protocol','-') }}</td>
                     <td>{{ record.network_traffic_mb }}</td>
                     <td>{{ record.data_transfer_gb }} GB</td>
                     <td>{{ record.hour_of_day }}</td>
-                    <td>
-                        <span class="badge
-                            {% if record.severity == 'HIGH' %}badge-high
-                            {% elif record.severity == 'MEDIUM' %}badge-medium
-                            {% else %}badge-low{% endif %}">
-                            {{ record.severity }}
-                        </span>
-                    </td>
-                    <td>
-                        <span class="badge {% if record.status == 'ANOMALY' %}badge-anomaly{% else %}badge-normal{% endif %}">
-                            {{ record.status }}
-                        </span>
-                    </td>
+                    <td><span
+                            class="badge {% if record.severity == 'HIGH' %}badge-high{% elif record.severity == 'MEDIUM' %}badge-medium{% else %}badge-low{% endif %}">{{
+                            record.severity }}</span></td>
+                    <td><span
+                            class="badge {% if record.status == 'ANOMALY' %}badge-anomaly{% else %}badge-normal{% endif %}">{{
+                            record.status }}</span></td>
                 </tr>
                 {% endfor %}
                 {% if not all_records %}
-                <tr><td colspan="11" style="text-align:center; color:#8892a4; padding:20px;">No packets captured yet — click Start Capture</td></tr>
+                <tr>
+                    <td colspan="11" style="text-align:center;color:#8892a4;padding:20px;">No packets captured yet —
+                        click Start Capture</td>
+                </tr>
                 {% endif %}
             </tbody>
         </table>
     </div>
 
+    <!-- TOAST NOTIFICATION -->
+    <div class="toast" id="toast"></div>
+
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
     <script>
-        // Live clock
+        // Clock
         function updateClock() {
-            const now = new Date();
             document.getElementById('clock').textContent =
-                now.toLocaleTimeString('en-IN', { hour12: false });
+                new Date().toLocaleTimeString('en-IN', { hour12: false });
         }
         setInterval(updateClock, 1000);
         updateClock();
 
-        // Auto refresh every 5 seconds
-        setTimeout(() => location.reload(), 5000);
+        // Toast notification
+        function showToast(msg, type) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.className = `toast show ${type}`;
+            setTimeout(() => toast.className = 'toast', 3000);
+        }
 
-        // Pie chart
+        // Save filters before reload
+        function saveFilters() {
+            ['f-proto', 'f-status', 'f-severity', 'f-country'].forEach(id =>
+                sessionStorage.setItem(id, document.getElementById(id).value));
+            sessionStorage.setItem('f-ip', document.getElementById('f-ip').value);
+        }
+
+        // Restore filters after reload
+        function restoreFilters() {
+            ['f-proto', 'f-status', 'f-severity', 'f-country'].forEach(id => {
+                const val = sessionStorage.getItem(id);
+                if (val) document.getElementById(id).value = val;
+            });
+            const ip = sessionStorage.getItem('f-ip');
+            if (ip) document.getElementById('f-ip').value = ip;
+            applyFilters();
+        }
+
+        // Auto refresh every 5 seconds — filters preserved
+        setInterval(() => {
+            saveFilters();
+            location.reload();
+        }, 5000);
+
+        // Restore on load
+        window.addEventListener('load', restoreFilters);
+
+        // Charts
         new Chart(document.getElementById('pieChart').getContext('2d'), {
             type: 'doughnut',
             data: {
                 labels: ['Normal', 'Anomalies'],
-                datasets: [{
-                    data: [{{ normal }}, {{ anomalies }}],
-                    backgroundColor: ['#00ff88', '#e94560'],
-                    borderWidth: 0,
-                    hoverOffset: 6
-                }]
+                datasets: [{ data: [{{ normal }}, {{ anomalies }}], backgroundColor: ['#00ff88', '#e94560'], borderWidth: 0
+        }]
             },
-            options: {
-                plugins: { legend: { labels: { color: '#c9d1e0', font: { size: 12 } } } },
-                cutout: '60%'
-            }
+            options: { plugins: { legend: { labels: { color: '#c9d1e0', font: { size: 12 } } } }, cutout: '60%' }
         });
 
-        // Bar chart
         new Chart(document.getElementById('barChart').getContext('2d'), {
             type: 'bar',
             data: {
                 labels: ['LOW', 'MEDIUM', 'HIGH'],
-                datasets: [{
-                    label: 'Count',
-                    data: [{{ low_count }}, {{ medium_count }}, {{ high_count }}],
-                    backgroundColor: ['rgba(255,255,0,0.7)', 'rgba(255,165,0,0.7)', 'rgba(233,69,96,0.8)'],
-                    borderWidth: 0,
-                    borderRadius: 4
-                }]
+                datasets: [{ data: [{{ low_count }}, {{ medium_count }}, {{ high_count }}],
+            backgroundColor: ['rgba(255,255,0,0.7)', 'rgba(255,165,0,0.7)', 'rgba(233,69,96,0.8)'],
+            borderWidth: 0, borderRadius: 4 }]
             },
             options: {
-                plugins: { legend: { display: false } },
-                scales: {
-                    x: { ticks: { color: '#8892a4' }, grid: { color: '#1e1e3a' } },
-                    y: { ticks: { color: '#8892a4' }, grid: { color: '#1e1e3a' } }
-                }
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { ticks: { color: '#8892a4' }, grid: { color: '#1e1e3a' } },
+                y: { ticks: { color: '#8892a4' }, grid: { color: '#1e1e3a' } }
             }
+        }
         });
 
+        // Filter system
+        function applyFilters() {
+            const proto = document.getElementById('f-proto').value;
+            const status = document.getElementById('f-status').value;
+            const severity = document.getElementById('f-severity').value;
+            const country = document.getElementById('f-country').value;
+            const ip = document.getElementById('f-ip').value.toLowerCase();
+            const rows = document.querySelectorAll('.traffic-row');
+            let visible = 0;
+            rows.forEach(row => {
+                const match =
+                    (!proto || row.dataset.proto === proto) &&
+                    (!status || row.dataset.status === status) &&
+                    (!severity || row.dataset.severity === severity) &&
+                    (!country || row.dataset.country === country) &&
+                    (!ip || row.dataset.ip.toLowerCase().includes(ip));
+                row.style.display = match ? '' : 'none';
+                if (match) visible++;
+            });
+            document.getElementById('record-count').textContent =
+                `Showing ${visible} of ${rows.length} records`;
+        }
+
+        function clearFilters() {
+            ['f-proto', 'f-status', 'f-severity', 'f-country'].forEach(id =>
+                document.getElementById(id).value = '');
+            document.getElementById('f-ip').value = '';
+            sessionStorage.clear();
+            applyFilters();
+        }
+
+        // Capture controls
         function startCapture() {
-            fetch('/start_capture')
-                .then(r => r.json())
-                .then(data => {
-                    document.querySelector('.status-dot').style.background = '#00ff88';
-                    console.log('Capture:', data.status);
-                });
+            fetch('/start_capture').then(r => r.json()).then(d => {
+                document.getElementById('status-dot').style.background = '#00ff88';
+                showToast('Capture started!', 'green');
+            });
         }
 
         function stopCapture() {
-            fetch('/stop_capture')
-                .then(r => r.json())
-                .then(data => {
-                    document.querySelector('.status-dot').style.background = '#e94560';
-                    console.log('Capture:', data.status);
-                });
+            fetch('/stop_capture').then(r => r.json()).then(d => {
+                document.getElementById('status-dot').style.background = '#e94560';
+                showToast('Capture stopped!', 'red');
+            });
+        }
+
+        function restartCapture() {
+            showToast('Restarting capture...', 'orange');
+            fetch('/restart_capture').then(r => r.json()).then(d => {
+                document.getElementById('status-dot').style.background = '#ffa500';
+                setTimeout(() => {
+                    document.getElementById('status-dot').style.background = '#00ff88';
+                    showToast('Capture restarted!', 'green');
+                }, 3000);
+            });
         }
     </script>
 </body>
+
 </html>

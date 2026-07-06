@@ -4,10 +4,10 @@ import pandas as pd
 import os
 import subprocess
 import sys
-import signal
 import json
 import psutil
 import config
+import time
 
 app = Flask(__name__)
 app.secret_key = config.Config.SECRET_KEY
@@ -67,6 +67,15 @@ def kill_process(proc):
         except:
             pass
 
+def kill_all_capture_processes():
+    for proc in psutil.process_iter(['pid', 'name', 'cmdline']):
+        try:
+            cmdline = proc.info['cmdline']
+            if cmdline and any('live_capture.py' in c or 'login_monitor.py' in c for c in cmdline):
+                proc.kill()
+        except:
+            pass
+
 # ─── Dashboard ───────────────────────────────────────────────
 @app.route('/')
 @login_required
@@ -103,6 +112,8 @@ def dashboard():
             record["data_transfer_gb"] = round(float(record["data_transfer_gb"]), 4)
         if "network_traffic_mb" in record:
             record["network_traffic_mb"] = round(float(record["network_traffic_mb"]), 4)
+        if "severity" not in record or not record["severity"]:
+            record["severity"] = "LOW"
 
     if os.path.exists("login_logs.csv"):
         login_df = pd.read_csv("login_logs.csv")
@@ -163,19 +174,43 @@ def stop_capture():
 
     kill_process(capture_process)
     capture_process = None
-
     kill_process(login_process)
     login_process = None
-
-    for proc in psutil.process_iter(['pid', 'name', 'cmdline']):
-        try:
-            cmdline = proc.info['cmdline']
-            if cmdline and any('live_capture.py' in c or 'login_monitor.py' in c for c in cmdline):
-                proc.kill()
-        except:
-            pass
+    kill_all_capture_processes()
 
     return jsonify({"status": "stopped"})
+
+# ─── Restart Capture ─────────────────────────────────────────
+@app.route("/restart_capture")
+@login_required
+def restart_capture():
+    global capture_process, login_process
+
+    # Step 1: Stop everything
+    kill_process(capture_process)
+    capture_process = None
+    kill_process(login_process)
+    login_process = None
+    kill_all_capture_processes()
+
+    # Step 2: Wait for processes to die
+    time.sleep(2)
+
+    # Step 3: Clear old data
+    if os.path.exists("live_results.csv"):
+        os.remove("live_results.csv")
+    if os.path.exists("login_logs.csv"):
+        os.remove("login_logs.csv")
+
+    # Step 4: Wait a moment
+    time.sleep(1)
+
+    # Step 5: Start fresh
+    capture_process = subprocess.Popen([sys.executable, "live_capture.py"])
+    if os.path.exists("login_monitor.py"):
+        login_process = subprocess.Popen([sys.executable, "login_monitor.py"])
+
+    return jsonify({"status": "restarted"})
 
 # ─── Status ──────────────────────────────────────────────────
 @app.route("/status")
