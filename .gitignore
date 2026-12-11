@@ -1,0 +1,7 @@
+data/
+*.pkl
+live_results.csv
+login_logs.csv
+__pycache__/
+*.pyc
+.env

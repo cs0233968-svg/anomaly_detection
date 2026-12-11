@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Sentinel · Model &amp; Metrics{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Model &amp; Metrics</h1>
+<div class="sub">Evaluated on a held-out 30% test set of CIC-IDS2017 (Tue/Wed/Fri). Random split, so scores are optimistic.</div></div></div>
+{% if res %}
+{% set rf = res.random_forest %}{% set iso = res.isolation_forest %}
+<div class="mini">
+  <div class="card k"><div class="t">Random Forest F1</div><div class="v" style="color:#177a3c">{{ '%.4f' % rf.f1 }}</div><div class="d">precision {{ '%.4f' % rf.precision }} · recall {{ '%.4f' % rf.recall }}</div></div>
+  <div class="card k"><div class="t">False-alarm rate</div><div class="v">{{ '%.2f' % (rf.false_alarm_rate * 100) }}%</div><div class="d">{{ '{:,}'.format(rf.fp) }} benign flows flagged</div></div>
+  <div class="card k"><div class="t">Isolation Forest recall</div><div class="v" style="color:#c4262b">{{ '%.1f' % (iso.recall * 100) }}%</div><div class="d">unsupervised, benign-only training</div></div>
+  <div class="card k"><div class="t">Test flows</div><div class="v">{{ '{:,}'.format(res.n_test) }}</div><div class="d">train: {{ '{:,}'.format(res.n_train) }}</div></div>
+</div>
+<div class="row">
+  <div class="card"><h2>Recall per attack type</h2>
+    <table><thead><tr><th>Attack</th><th>Random Forest</th><th style="width:30%"></th><th>Isolation Forest</th></tr></thead><tbody>
+    {% for name, v in rf.per_attack_recall.items() %}
+    <tr><td>{{ name }}</td><td>{{ '%.1f' % (v * 100) }}%</td>
+    <td><div class="bar"><i style="width:{{ v * 100 }}%;background:#16a34a"></i></div></td>
+    <td>{{ '%.1f' % (iso.per_attack_recall.get(name, 0) * 100) }}%</td></tr>
+    {% endfor %}</tbody></table></div>
+  <div class="card"><h2>Confusion matrix (Random Forest)</h2>
+    <table style="text-align:center;font-size:15px"><thead><tr><th></th><th style="text-align:center">Pred. benign</th><th style="text-align:center">Pred. attack</th></tr></thead><tbody>
+    <tr><td style="text-align:left">Real benign</td><td style="color:#177a3c;font-weight:700">{{ '{:,}'.format(rf.tn) }}</td><td style="color:#b86e00;font-weight:700">{{ '{:,}'.format(rf.fp) }}</td></tr>
+    <tr><td style="text-align:left">Real attack</td><td style="color:#b86e00;font-weight:700">{{ '{:,}'.format(rf.fn) }}</td><td style="color:#177a3c;font-weight:700">{{ '{:,}'.format(rf.tp) }}</td></tr></tbody></table>
+    <div class="sub" style="margin-top:12px">Green = correct, amber = errors.</div></div>
+</div>
+{% else %}
+<div class="card empty">No evaluation file found. Run <b>python train_eval.py</b> in the project folder.</div>
+{% endif %}
+{% if classes %}
+<div class="card" style="margin-top:16px"><h2>Multiclass model (names the attack)
+  <small>accuracy {{ '%.4f' % accuracy }}{% if macro %} · macro F1 {{ '%.4f' % macro['f1-score'] }}{% endif %}</small></h2>
+  <table><thead><tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1</th><th>Test flows</th></tr></thead><tbody>
+  {% for c in classes %}<tr><td>{{ c.name }}</td><td>{{ '%.3f' % c.precision }}</td><td>{{ '%.3f' % c.recall }}</td><td>{{ '%.3f' % c.f1 }}</td><td>{{ '{:,}'.format(c.support) }}</td></tr>{% endfor %}
+  </tbody></table>
+  <div class="sub" style="margin-top:10px">Bot has low precision and "Other attack" has only 3 test flows, so treat those labels with caution.</div></div>
+{% endif %}
+{% endblock %}

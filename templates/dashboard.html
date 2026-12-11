@@ -1,723 +1,108 @@
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sentinel - Live Monitoring</title>
-    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Inter:wght@400;600&display=swap"
-        rel="stylesheet">
-    <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
-        body {
-            font-family: 'Inter', sans-serif;
-            background: #0d0d1a;
-            color: #c9d1e0;
-            min-height: 100vh;
-        }
-
-        .topbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 14px 30px;
-            background: #111128;
-            border-bottom: 1px solid #1e1e3a;
-        }
-
-        .logo {
-            font-family: 'Share Tech Mono', monospace;
-            font-size: 20px;
-            color: #e94560;
-            letter-spacing: 2px;
-        }
-
-        .topbar-right {
-            display: flex;
-            align-items: center;
-            gap: 20px;
-        }
-
-        .clock {
-            font-family: 'Share Tech Mono', monospace;
-            font-size: 14px;
-            color: #00b4d8;
-        }
-
-        .logout-btn {
-            color: #e94560;
-            text-decoration: none;
-            font-size: 13px;
-            border: 1px solid #e94560;
-            padding: 5px 14px;
-            border-radius: 4px;
-        }
-
-        .status-dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            background: #00ff88;
-            animation: pulse 1.5s infinite;
-            display: inline-block;
-        }
-
-        @keyframes pulse {
-
-            0%,
-            100% {
-                opacity: 1;
-                box-shadow: 0 0 0 0 rgba(0, 255, 136, 0.4)
-            }
-
-            50% {
-                opacity: .7;
-                box-shadow: 0 0 0 6px rgba(0, 255, 136, 0)
-            }
-        }
-
-        .alert-banner {
-            display: none;
-            background: linear-gradient(90deg, #2d0a0a, #1a1a2e);
-            border-left: 4px solid #e94560;
-            padding: 12px 30px;
-            font-family: 'Share Tech Mono', monospace;
-            font-size: 14px;
-            color: #e94560;
-            animation: blink 1s infinite;
-        }
-
-        .alert-banner.show {
-            display: block;
-        }
-
-        @keyframes blink {
-
-            0%,
-            100% {
-                border-left-color: #e94560
-            }
-
-            50% {
-                border-left-color: transparent
-            }
-        }
-
-        .controls {
-            display: flex;
-            justify-content: center;
-            gap: 12px;
-            padding: 20px;
-            flex-wrap: wrap;
-        }
-
-        .btn {
-            padding: 10px 28px;
-            border: none;
-            border-radius: 6px;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: transform 0.1s;
-        }
-
-        .btn:hover {
-            transform: translateY(-1px);
-            opacity: .9;
-        }
-
-        .btn-start {
-            background: #00ff88;
-            color: #0d0d1a;
-        }
-
-        .btn-stop {
-            background: #e94560;
-            color: white;
-        }
-
-        .btn-restart {
-            background: #ffa500;
-            color: #0d0d1a;
-        }
-
-        .cards {
-            display: flex;
-            justify-content: center;
-            gap: 20px;
-            padding: 0 30px 20px;
-            flex-wrap: wrap;
-        }
-
-        .card {
-            background: #111128;
-            border: 1px solid #1e1e3a;
-            border-radius: 12px;
-            padding: 22px 40px;
-            text-align: center;
-            min-width: 160px;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 3px;
-        }
-
-        .card.total::before {
-            background: #00b4d8
-        }
-
-        .card.normal::before {
-            background: #00ff88
-        }
-
-        .card.anomaly::before {
-            background: #e94560
-        }
-
-        .card p {
-            font-size: 12px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: #8892a4;
-            margin-bottom: 10px;
-        }
-
-        .card h2 {
-            font-family: 'Share Tech Mono', monospace;
-            font-size: 42px;
-            font-weight: 400;
-        }
-
-        .card.total h2 {
-            color: #00b4d8
-        }
-
-        .card.normal h2 {
-            color: #00ff88
-        }
-
-        .card.anomaly h2 {
-            color: #e94560
-        }
-
-        .charts {
-            display: flex;
-            justify-content: center;
-            gap: 24px;
-            padding: 0 30px 24px;
-            flex-wrap: wrap;
-        }
-
-        .chart-box {
-            background: #111128;
-            border: 1px solid #1e1e3a;
-            border-radius: 12px;
-            padding: 20px;
-            text-align: center;
-        }
-
-        .chart-box h3 {
-            font-size: 13px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: #8892a4;
-            margin-bottom: 16px;
-        }
-
-        .section {
-            padding: 0 30px 30px;
-        }
-
-        .section-title {
-            font-family: 'Share Tech Mono', monospace;
-            font-size: 14px;
-            letter-spacing: 2px;
-            text-transform: uppercase;
-            margin-bottom: 12px;
-            padding-bottom: 8px;
-            border-bottom: 1px solid #1e1e3a;
-        }
-
-        .section-title.blue {
-            color: #00b4d8
-        }
-
-        .section-title.red {
-            color: #e94560
-        }
-
-        .filter-bar {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-            align-items: center;
-            margin-bottom: 14px;
-            padding: 14px;
-            background: #111128;
-            border: 1px solid #1e1e3a;
-            border-radius: 10px;
-        }
-
-        .filter-bar select,
-        .filter-bar input {
-            background: #0d0d1a;
-            border: 1px solid #1e1e3a;
-            color: #c9d1e0;
-            padding: 8px 12px;
-            border-radius: 6px;
-            font-size: 12px;
-            font-family: 'Share Tech Mono', monospace;
-        }
-
-        .filter-bar select:focus,
-        .filter-bar input:focus {
-            outline: none;
-            border-color: #e94560;
-        }
-
-        .filter-bar button {
-            background: #e94560;
-            color: white;
-            border: none;
-            padding: 8px 16px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 12px;
-            font-family: 'Share Tech Mono', monospace;
-        }
-
-        .filter-bar button.clear-btn {
-            background: #1e1e3a;
-            color: #c9d1e0;
-        }
-
-        .record-count {
-            font-size: 12px;
-            color: #8892a4;
-            margin-bottom: 8px;
-            font-family: 'Share Tech Mono', monospace;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 13px;
-        }
-
-        th {
-            background: #1a1a2e;
-            color: #8892a4;
-            padding: 10px 14px;
-            text-align: left;
-            font-weight: 600;
-            font-size: 11px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        td {
-            padding: 10px 14px;
-            border-bottom: 1px solid #1a1a2e;
-            font-family: 'Share Tech Mono', monospace;
-            font-size: 12px;
-        }
-
-        tr:hover td {
-            background: #13132a;
-        }
-
-        tr.anomaly-row td {
-            background: rgba(233, 69, 96, 0.07);
-        }
-
-        .badge {
-            display: inline-block;
-            padding: 3px 10px;
-            border-radius: 4px;
-            font-size: 11px;
-            font-weight: 600;
-        }
-
-        .badge-anomaly {
-            background: rgba(233, 69, 96, 0.2);
-            color: #e94560
-        }
-
-        .badge-normal {
-            background: rgba(0, 255, 136, 0.15);
-            color: #00ff88
-        }
-
-        .badge-high {
-            background: rgba(233, 69, 96, 0.2);
-            color: #e94560
-        }
-
-        .badge-medium {
-            background: rgba(255, 165, 0, 0.2);
-            color: #ffa500
-        }
-
-        .badge-low {
-            background: rgba(255, 255, 0, 0.1);
-            color: #ffff00
-        }
-
-        .badge-failed {
-            background: rgba(233, 69, 96, 0.2);
-            color: #e94560
-        }
-
-        .badge-success {
-            background: rgba(0, 255, 136, 0.15);
-            color: #00ff88
-        }
-
-        .toast {
-            position: fixed;
-            bottom: 30px;
-            right: 30px;
-            background: #111128;
-            border: 1px solid #1e1e3a;
-            padding: 12px 20px;
-            border-radius: 8px;
-            font-family: 'Share Tech Mono', monospace;
-            font-size: 13px;
-            display: none;
-            z-index: 999;
-        }
-
-        .toast.show {
-            display: block;
-        }
-
-        .toast.green {
-            border-left: 4px solid #00ff88;
-            color: #00ff88;
-        }
-
-        .toast.red {
-            border-left: 4px solid #e94560;
-            color: #e94560;
-        }
-
-        .toast.orange {
-            border-left: 4px solid #ffa500;
-            color: #ffa500;
-        }
-    </style>
-</head>
-
-<body>
-
-    <div class="topbar">
-        <div style="display:flex;align-items:center;gap:12px;">
-            <span class="logo">SENTINEL</span>
-            <span class="status-dot" id="status-dot"></span>
-            <span style="font-size:12px;color:#8892a4;">LIVE MONITORING</span>
-        </div>
-        <div class="topbar-right">
-            <span class="clock" id="clock">--:--:--</span>
-            <a href="/logout" class="logout-btn">Logout</a>
-        </div>
-    </div>
-
-    <div class="alert-banner {% if anomalies > 0 %}show{% endif %}">
-        ALERT — {{ anomalies }} anomalies detected in current session
-    </div>
-
-    <div class="controls">
-        <button class="btn btn-start" onclick="startCapture()">Start Capture</button>
-        <button class="btn btn-stop" onclick="stopCapture()">Stop Capture</button>
-        <button class="btn btn-restart" onclick="restartCapture()">Restart Capture</button>
-    </div>
-
-    <div class="cards">
-        <div class="card total">
-            <p>Total Packets</p>
-            <h2>{{ total }}</h2>
-        </div>
-        <div class="card normal">
-            <p>Normal</p>
-            <h2>{{ normal }}</h2>
-        </div>
-        <div class="card anomaly">
-            <p>Anomalies</p>
-            <h2>{{ anomalies }}</h2>
-        </div>
-    </div>
-
-    <div class="charts">
-        <div class="chart-box">
-            <h3>Traffic Overview</h3>
-            <canvas id="pieChart" width="220" height="220"></canvas>
-        </div>
-        <div class="chart-box">
-            <h3>Severity Breakdown</h3>
-            <canvas id="barChart" width="280" height="220"></canvas>
-        </div>
-    </div>
-
-    <div class="section">
-        <div class="section-title blue">Login Activity</div>
-        <table>
-            <thead>
-                <tr>
-                    <th>Time</th>
-                    <th>Username</th>
-                    <th>IP Address</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for record in login_records %}
-                <tr {% if record.status=='FAILED' %}class="anomaly-row" {% endif %}>
-                    <td>{{ record.time }}</td>
-                    <td>{{ record.username }}</td>
-                    <td>{{ record.ip_address }}</td>
-                    <td><span
-                            class="badge {% if record.status == 'FAILED' %}badge-failed{% else %}badge-success{% endif %}">{{
-                            record.status }}</span></td>
-                </tr>
-                {% endfor %}
-                {% if not login_records %}
-                <tr>
-                    <td colspan="4" style="text-align:center;color:#8892a4;padding:20px;">No login records yet</td>
-                </tr>
-                {% endif %}
-            </tbody>
-        </table>
-    </div>
-
-    <div class="section">
-        <div class="section-title red">Network Traffic Records</div>
-        <div class="filter-bar">
-            <select id="f-proto" onchange="applyFilters()">
-                <option value="">All Protocols</option>
-                <option>TCP</option>
-                <option>UDP</option>
-                <option>ICMP</option>
-                <option>OTHER</option>
-            </select>
-            <select id="f-status" onchange="applyFilters()">
-                <option value="">All Status</option>
-                <option>ANOMALY</option>
-                <option>NORMAL</option>
-            </select>
-            <select id="f-severity" onchange="applyFilters()">
-                <option value="">All Severity</option>
-                <option>HIGH</option>
-                <option>MEDIUM</option>
-                <option>LOW</option>
-            </select>
-            <select id="f-country" onchange="applyFilters()">
-                <option value="">All Countries</option>
-                {% set countries = [] %}
-                {% for record in all_records %}
-                {% if record.get('country') and record.get('country') not in countries %}
-                {% set _ = countries.append(record.get('country')) %}
-                <option>{{ record.get('country') }}</option>
-                {% endif %}
-                {% endfor %}
-            </select>
-            <input type="text" id="f-ip" placeholder="Search IP..." oninput="applyFilters()" style="width:140px;">
-            <button class="clear-btn" onclick="clearFilters()">Clear</button>
-        </div>
-        <div class="record-count" id="record-count">Showing {{ all_records|length }} records</div>
-        <table>
-            <thead>
-                <tr>
-                    <th>Flag</th>
-                    <th>Source IP</th>
-                    <th>Country</th>
-                    <th>City</th>
-                    <th>Destination IP</th>
-                    <th>Protocol</th>
-                    <th>Traffic (MB)</th>
-                    <th>Transfer (GB)</th>
-                    <th>Hour</th>
-                    <th>Severity</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody id="traffic-tbody">
-                {% for record in all_records %}
-                <tr class="traffic-row {% if record.status == 'ANOMALY' %}anomaly-row{% endif %}"
-                    data-proto="{{ record.get('protocol','') }}" data-status="{{ record.get('status','') }}"
-                    data-severity="{{ record.get('severity','') }}" data-country="{{ record.get('country','') }}"
-                    data-ip="{{ record.get('src_ip', record.get('employee_id','')) }}">
-                    <td style="font-size:18px;">{{ record.get('flag','🌐') }}</td>
-                    <td>{{ record.get('src_ip', record.get('employee_id','-')) }}</td>
-                    <td>{{ record.get('country','Unknown') }}</td>
-                    <td>{{ record.get('city','Unknown') }}</td>
-                    <td>{{ record.get('dst_ip','-') }}</td>
-                    <td>{{ record.get('protocol','-') }}</td>
-                    <td>{{ record.network_traffic_mb }}</td>
-                    <td>{{ record.data_transfer_gb }} GB</td>
-                    <td>{{ record.hour_of_day }}</td>
-                    <td><span
-                            class="badge {% if record.severity == 'HIGH' %}badge-high{% elif record.severity == 'MEDIUM' %}badge-medium{% else %}badge-low{% endif %}">{{
-                            record.severity }}</span></td>
-                    <td><span
-                            class="badge {% if record.status == 'ANOMALY' %}badge-anomaly{% else %}badge-normal{% endif %}">{{
-                            record.status }}</span></td>
-                </tr>
-                {% endfor %}
-                {% if not all_records %}
-                <tr>
-                    <td colspan="11" style="text-align:center;color:#8892a4;padding:20px;">No packets captured yet —
-                        click Start Capture</td>
-                </tr>
-                {% endif %}
-            </tbody>
-        </table>
-    </div>
-
-    <!-- TOAST NOTIFICATION -->
-    <div class="toast" id="toast"></div>
-
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
-    <script>
-        // Clock
-        function updateClock() {
-            document.getElementById('clock').textContent =
-                new Date().toLocaleTimeString('en-IN', { hour12: false });
-        }
-        setInterval(updateClock, 1000);
-        updateClock();
-
-        // Toast notification
-        function showToast(msg, type) {
-            const toast = document.getElementById('toast');
-            toast.textContent = msg;
-            toast.className = `toast show ${type}`;
-            setTimeout(() => toast.className = 'toast', 3000);
-        }
-
-        // Save filters before reload
-        function saveFilters() {
-            ['f-proto', 'f-status', 'f-severity', 'f-country'].forEach(id =>
-                sessionStorage.setItem(id, document.getElementById(id).value));
-            sessionStorage.setItem('f-ip', document.getElementById('f-ip').value);
-        }
-
-        // Restore filters after reload
-        function restoreFilters() {
-            ['f-proto', 'f-status', 'f-severity', 'f-country'].forEach(id => {
-                const val = sessionStorage.getItem(id);
-                if (val) document.getElementById(id).value = val;
-            });
-            const ip = sessionStorage.getItem('f-ip');
-            if (ip) document.getElementById('f-ip').value = ip;
-            applyFilters();
-        }
-
-        // Auto refresh every 5 seconds — filters preserved
-        setInterval(() => {
-            saveFilters();
-            location.reload();
-        }, 5000);
-
-        // Restore on load
-        window.addEventListener('load', restoreFilters);
-
-        // Charts
-        new Chart(document.getElementById('pieChart').getContext('2d'), {
-            type: 'doughnut',
-            data: {
-                labels: ['Normal', 'Anomalies'],
-                datasets: [{ data: [{{ normal }}, {{ anomalies }}], backgroundColor: ['#00ff88', '#e94560'], borderWidth: 0
-        }]
-            },
-            options: { plugins: { legend: { labels: { color: '#c9d1e0', font: { size: 12 } } } }, cutout: '60%' }
-        });
-
-        new Chart(document.getElementById('barChart').getContext('2d'), {
-            type: 'bar',
-            data: {
-                labels: ['LOW', 'MEDIUM', 'HIGH'],
-                datasets: [{ data: [{{ low_count }}, {{ medium_count }}, {{ high_count }}],
-            backgroundColor: ['rgba(255,255,0,0.7)', 'rgba(255,165,0,0.7)', 'rgba(233,69,96,0.8)'],
-            borderWidth: 0, borderRadius: 4 }]
-            },
-            options: {
-            plugins: { legend: { display: false } },
-            scales: {
-                x: { ticks: { color: '#8892a4' }, grid: { color: '#1e1e3a' } },
-                y: { ticks: { color: '#8892a4' }, grid: { color: '#1e1e3a' } }
-            }
-        }
-        });
-
-        // Filter system
-        function applyFilters() {
-            const proto = document.getElementById('f-proto').value;
-            const status = document.getElementById('f-status').value;
-            const severity = document.getElementById('f-severity').value;
-            const country = document.getElementById('f-country').value;
-            const ip = document.getElementById('f-ip').value.toLowerCase();
-            const rows = document.querySelectorAll('.traffic-row');
-            let visible = 0;
-            rows.forEach(row => {
-                const match =
-                    (!proto || row.dataset.proto === proto) &&
-                    (!status || row.dataset.status === status) &&
-                    (!severity || row.dataset.severity === severity) &&
-                    (!country || row.dataset.country === country) &&
-                    (!ip || row.dataset.ip.toLowerCase().includes(ip));
-                row.style.display = match ? '' : 'none';
-                if (match) visible++;
-            });
-            document.getElementById('record-count').textContent =
-                `Showing ${visible} of ${rows.length} records`;
-        }
-
-        function clearFilters() {
-            ['f-proto', 'f-status', 'f-severity', 'f-country'].forEach(id =>
-                document.getElementById(id).value = '');
-            document.getElementById('f-ip').value = '';
-            sessionStorage.clear();
-            applyFilters();
-        }
-
-        // Capture controls
-        function startCapture() {
-            fetch('/start_capture').then(r => r.json()).then(d => {
-                document.getElementById('status-dot').style.background = '#00ff88';
-                showToast('Capture started!', 'green');
-            });
-        }
-
-        function stopCapture() {
-            fetch('/stop_capture').then(r => r.json()).then(d => {
-                document.getElementById('status-dot').style.background = '#e94560';
-                showToast('Capture stopped!', 'red');
-            });
-        }
-
-        function restartCapture() {
-            showToast('Restarting capture...', 'orange');
-            fetch('/restart_capture').then(r => r.json()).then(d => {
-                document.getElementById('status-dot').style.background = '#ffa500';
-                setTimeout(() => {
-                    document.getElementById('status-dot').style.background = '#00ff88';
-                    showToast('Capture restarted!', 'green');
-                }, 3000);
-            });
-        }
-    </script>
-</body>
-
-</html>
+{% extends "base.html" %}
+{% block title %}Sentinel · Dashboard{% endblock %}
+{% block content %}
+<div class="top">
+  <div><h1>Network overview</h1>
+  <div class="sub">Live flow capture · Random Forest + port-scan rule · MITRE ATT&amp;CK tagged · this session</div></div>
+  <div class="ctl">
+    <button class="b go" onclick="startCapture()">▶ Start Capture</button>
+    <button class="b stp" onclick="stopCapture()">■ Stop</button>
+    <button class="b rst" onclick="restartCapture()">↻ Restart</button>
+    <span class="st off" id="cap-state">● Stopped</span>
+    <a class="b exp" href="{{ url_for('export_csv') }}">⬇ Export CSV</a>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="card k"><div class="t"><i class="dot" style="background:#2f5bea"></i>Flows analysed</div><div class="v" id="k-flows">0</div><div class="d">this session</div></div>
+  <div class="card k"><div class="t"><i class="dot" style="background:#e5484d"></i>Anomalies</div><div class="v" id="k-anom" style="color:#e5484d">0</div><div class="d" id="k-anom-pct">0% of flows</div></div>
+  <div class="card k"><div class="t"><i class="dot" style="background:#d97706"></i>Port scans</div><div class="v" id="k-scans" style="color:#d97706">0</div><div class="d">MITRE T1046</div></div>
+  <div class="card k"><div class="t"><i class="dot" style="background:#c4262b"></i>High severity</div><div class="v" id="k-high">0</div><div class="d" id="k-high-pct">0% of anomalies</div></div>
+  <div class="card k"><div class="t"><i class="dot" style="background:#7c3aed"></i>Devices seen</div><div class="v" id="k-dev">0</div><div class="d">local network</div></div>
+</div>
+
+<div class="row">
+  <div class="card"><h2>Traffic &amp; anomalies per minute <small id="updated"></small></h2><div id="timeline"></div></div>
+  <div class="card"><h2>Attack types</h2>
+    <div style="display:flex;align-items:center;gap:20px" id="types-wrap"></div></div>
+</div>
+
+<div class="card" style="margin-bottom:16px">
+  <h2>Latest alerts <small><a href="{{ url_for('alerts_page') }}" style="color:#2f5bea;text-decoration:none">View all →</a></small></h2>
+  <table><thead><tr><th>Time</th><th>Source</th><th>Destination</th><th>Attack</th><th>Detected by</th><th>MITRE</th><th>Prob</th><th>Severity</th></tr></thead>
+  <tbody id="alerts-body"></tbody></table>
+</div>
+
+<div class="card">
+  <h2>Windows login activity</h2>
+  <table><thead><tr><th>Time</th><th>Username</th><th>IP address</th><th>Status</th></tr></thead>
+  <tbody id="login-body"></tbody></table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const COLORS=['#d97706','#e5484d','#7c3aed','#2f5bea','#a0a8ba'];
+
+function lineChart(tl){
+  const el=document.getElementById('timeline');
+  if(tl.labels.length<2){el.innerHTML='<div class="empty">Not enough data yet. Press Start Capture and give it a minute.</div>';return;}
+  const W=800,H=230,L=40,R=790,T=20,B=185,n=tl.labels.length;
+  const max=Math.max(1,...tl.flows,...tl.anomalies);
+  const x=i=>L+(R-L)*i/(n-1), y=v=>B-(B-T)*v/max;
+  const pts=a=>a.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' L');
+  let g='';for(let k=0;k<4;k++){const yy=T+(B-T)*k/3;g+='<line x1="'+L+'" y1="'+yy+'" x2="'+R+'" y2="'+yy+'" stroke="#e9ecf4"/>';
+    g+='<text x="4" y="'+(yy+4)+'" fill="#8b94a6" font-size="11">'+Math.round(max*(1-k/3))+'</text>';}
+  const idx=[0,Math.floor((n-1)/2),n-1];
+  const lab=idx.map(i=>'<text x="'+x(i)+'" y="215" fill="#8b94a6" font-size="11" text-anchor="'+(i==0?'start':i==n-1?'end':'middle')+'">'+esc(tl.labels[i])+'</text>').join('');
+  el.innerHTML='<svg width="100%" height="240" viewBox="0 0 800 230" preserveAspectRatio="none">'+g
+   +'<path d="M'+pts(tl.flows)+' L'+R+','+B+' L'+L+','+B+'Z" fill="#2f5bea18"/>'
+   +'<path d="M'+pts(tl.flows)+'" fill="none" stroke="#2f5bea" stroke-width="2.5"/>'
+   +'<path d="M'+pts(tl.anomalies)+'" fill="none" stroke="#e5484d" stroke-width="2.5"/>'+lab
+   +'<rect x="560" y="2" width="10" height="10" fill="#2f5bea"/><text x="574" y="11" fill="#6b7587" font-size="11">flows</text>'
+   +'<rect x="620" y="2" width="10" height="10" fill="#e5484d"/><text x="634" y="11" fill="#6b7587" font-size="11">anomalies</text></svg>';
+}
+
+function donut(types){
+  const el=document.getElementById('types-wrap');
+  const total=types.reduce((s,t)=>s+t.count,0);
+  if(!total){el.innerHTML='<div class="empty" style="width:100%">No anomalies yet.</div>';return;}
+  const r=56,c=2*Math.PI*r;let off=0,arcs='',leg='';
+  types.forEach((t,i)=>{const d=c*t.count/total;
+    arcs+='<circle cx="75" cy="75" r="'+r+'" stroke="'+COLORS[i%5]+'" stroke-dasharray="'+d.toFixed(1)+' '+c.toFixed(1)+'" stroke-dashoffset="'+(-off).toFixed(1)+'"/>';
+    off+=d;
+    leg+='<div><i style="background:'+COLORS[i%5]+'"></i>'+esc(t.name)+'<b>'+(100*t.count/total).toFixed(1)+'%</b></div>';});
+  el.innerHTML='<svg width="140" height="140" viewBox="0 0 150 150"><g fill="none" stroke-width="22" transform="rotate(-90 75 75)">'+arcs+'</g>'
+   +'<text x="75" y="80" text-anchor="middle" font-size="19" font-weight="700" fill="#1c2433">'+fmt(total)+'</text></svg><div class="leg" style="flex:1">'+leg+'</div>';
+}
+
+function setState(running){const s=document.getElementById('cap-state');
+  s.className='st '+(running?'on':'off');s.textContent=running?'● Capturing':'● Stopped';}
+
+function render(d){
+  const k=d.kpis;
+  document.getElementById('k-flows').textContent=fmt(k.flows);
+  document.getElementById('k-anom').textContent=fmt(k.anomalies);
+  document.getElementById('k-anom-pct').textContent=(k.flows?(100*k.anomalies/k.flows).toFixed(1):0)+'% of flows';
+  document.getElementById('k-scans').textContent=fmt(k.port_scans);
+  document.getElementById('k-high').textContent=fmt(k.high);
+  document.getElementById('k-high-pct').textContent=(k.anomalies?Math.round(100*k.high/k.anomalies):0)+'% of anomalies';
+  document.getElementById('k-dev').textContent=fmt(k.devices);
+  document.getElementById('updated').textContent='updated '+d.updated;
+  lineChart(d.timeline);donut(d.types);setState(d.capture_running);
+  document.getElementById('alerts-body').innerHTML=d.alerts.length?d.alerts.map(alertRow).join('')
+    :'<tr><td colspan="8" class="empty">No alerts yet. Press Start Capture.</td></tr>';
+  document.getElementById('login-body').innerHTML=d.login.length?d.login.map(r=>
+    '<tr><td>'+esc(r.time)+'</td><td>'+esc(r.username)+'</td><td>'+esc(r.ip_address)+'</td><td>'
+    +'<span class="pill '+(r.status=='FAILED'?'H':'L')+'">'+esc(r.status)+'</span></td></tr>').join('')
+    :'<tr><td colspan="4" class="empty">No login records yet</td></tr>';
+}
+
+function refresh(){fetch('/api/summary').then(r=>r.json()).then(render).catch(()=>{});}
+function startCapture(){fetch('/start_capture').then(r=>r.json()).then(()=>{setState(true);showToast('Capture started','green');});}
+function stopCapture(){fetch('/stop_capture').then(r=>r.json()).then(()=>{setState(false);showToast('Capture stopped','red');});}
+function restartCapture(){showToast('Restarting capture...','orange');
+  fetch('/restart_capture').then(r=>r.json()).then(()=>{setState(true);showToast('Capture restarted','green');});}
+refresh();setInterval(refresh,4000);
+</script>
+{% endblock %}

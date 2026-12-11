@@ -1,105 +1,26 @@
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sentinel - Login</title>
-    <style>
-        body {
-            font-family: 'Segoe UI', sans-serif;
-            background: linear-gradient(135deg, #0f172a, #1e2937);
-            color: #e2e8f0;
-            height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0;
-        }
-
-        .login-container {
-            background: rgba(15, 23, 42, 0.95);
-            padding: 2.5rem;
-            border-radius: 12px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-            width: 100%;
-            max-width: 380px;
-            border: 1px solid #334155;
-        }
-
-        h2 {
-            text-align: center;
-            margin-bottom: 1.5rem;
-            color: #60a5fa;
-        }
-
-        input {
-            width: 100%;
-            padding: 12px;
-            margin: 10px 0;
-            background: #1e2937;
-            border: 1px solid #475569;
-            border-radius: 6px;
-            color: white;
-        }
-
-        button {
-            width: 100%;
-            padding: 12px;
-            background: #3b82f6;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            font-size: 1rem;
-            cursor: pointer;
-            margin-top: 10px;
-        }
-
-        button:hover {
-            background: #2563eb;
-        }
-
-        .flash {
-            padding: 10px;
-            margin: 10px 0;
-            border-radius: 6px;
-            text-align: center;
-        }
-
-        .success {
-            background: #166534;
-            color: #86efac;
-        }
-
-        .danger {
-            background: #7f1d1d;
-            color: #fda4af;
-        }
-    </style>
-</head>
-
-<body>
-    <div class="login-container">
-        <h2>🔐 Sentinel Login</h2>
-
-        {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-        {% for category, message in messages %}
-        <div class="flash {{ category }}">{{ message }}</div>
-        {% endfor %}
-        {% endif %}
-        {% endwith %}
-
-        <form method="POST">
-            <input type="text" name="username" placeholder="Username" required>
-            <input type="password" name="password" placeholder="Password" required>
-            <button type="submit">Login</button>
-        </form>
-
-        <p style="text-align:center; margin-top:15px; font-size:0.9rem; color:#94a3b8;">
-            Default: admin / Sentinel2026!
-        </p>
-    </div>
-</body>
-
-</html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sentinel · Login</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#f3f5fa;font-family:'Segoe UI',Arial,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;color:#1c2433}
+.box{background:#fff;border:1px solid #e6e9f2;border-radius:16px;padding:38px 40px;width:380px;box-shadow:0 8px 30px rgba(20,30,60,.08)}
+.logo{font-weight:800;font-size:28px;color:#2f5bea;margin-bottom:4px}.logo span{color:#1c2433}
+.sub{color:#6b7587;font-size:14px;margin-bottom:24px}
+label{font-size:13px;color:#5b6577;display:block;margin:14px 0 6px}
+input{width:100%;padding:11px 13px;border:1px solid #d9deea;border-radius:9px;font-size:15px;font-family:inherit}
+input:focus{outline:2px solid #c9d6fb;border-color:#2f5bea}
+button{width:100%;margin-top:22px;padding:12px;border:none;border-radius:9px;background:#2f5bea;color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+button:hover{background:#2449c4}
+.flash{padding:10px 14px;border-radius:9px;margin-bottom:6px;font-size:14px}
+.flash.danger{background:#fde8e8;color:#c4262b}.flash.success{background:#e3f6ea;color:#177a3c}
+</style></head><body>
+<form class="box" method="POST">
+  <div class="logo">Sentinel<span>.</span></div>
+  <div class="sub">Flow-based network anomaly detection</div>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+  {% endwith %}
+  <label for="u">Username</label><input id="u" name="username" autocomplete="username" required autofocus>
+  <label for="p">Password</label><input id="p" name="password" type="password" autocomplete="current-password" required>
+  <button type="submit">Sign in</button>
+</form></body></html>

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Sentinel · Alerts{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Alerts</h1><div class="sub">Flagged flows this session, newest first. A port scan is shown as one row with its flow count.</div></div>
+  <div class="ctl"><a class="b exp" href="{{ url_for('export_csv', only='alerts') }}">⬇ Export alerts CSV</a></div></div>
+<div class="card">
+  <div class="filters">
+    <select id="f-sev"><option value="">All severity</option><option>HIGH</option><option>MEDIUM</option><option>LOW</option></select>
+    <select id="f-type"><option value="">All attack types</option></select>
+    <select id="f-det"><option value="">All detectors</option><option value="Rule">Rule (port scan)</option><option value="ML">ML (Random Forest)</option></select>
+    <input type="text" id="f-ip" placeholder="Search IP...">
+    <span id="count" style="align-self:center;color:#8b94a6;font-size:13px"></span>
+  </div>
+  <table><thead><tr><th>Time</th><th>Source</th><th>Destination</th><th>Attack</th><th>Detected by</th><th>MITRE</th><th>Prob</th><th>Severity</th></tr></thead>
+  <tbody id="body"></tbody></table>
+  <div style="text-align:center;margin-top:14px"><button class="b exp" id="more" style="display:none" onclick="limit+=200;apply()">Show 200 more</button></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let data=[];let limit=200;
+function apply(){
+  const sev=f_sev.value,type=f_type.value,det=f_det.value,ip=f_ip.value.toLowerCase();
+  const rows=data.filter(a=>(!sev||a.severity==sev)&&(!type||a.attack==type)&&(!det||a.detection.startsWith(det))
+     &&(!ip||a.src.toLowerCase().includes(ip)||a.dst.toLowerCase().includes(ip)));
+  body.innerHTML=rows.length?rows.slice(0,limit).map(alertRow).join(''):'<tr><td colspan="8" class="empty">No alerts match.</td></tr>';
+  count.textContent='Showing '+Math.min(limit,rows.length)+' of '+rows.length+' matching ('+data.length+' total)';
+  more.style.display=rows.length>limit?'inline-block':'none';
+}
+function load(){fetch('/api/alerts').then(r=>r.json()).then(d=>{data=d;
+  const cur=f_type.value;const types=[...new Set(d.map(a=>a.attack))].sort();
+  f_type.innerHTML='<option value="">All attack types</option>'+types.map(t=>'<option>'+esc(t)+'</option>').join('');f_type.value=cur;
+  apply();}).catch(()=>{});}
+['f-sev','f-type','f-det','f-ip'].forEach(id=>{window[id.replace('-','_')]=document.getElementById(id);
+  document.getElementById(id).addEventListener('input',apply);});
+const body=document.getElementById('body'),count=document.getElementById('count'),more=document.getElementById('more');
+load();setInterval(load,5000);
+</script>
+{% endblock %}

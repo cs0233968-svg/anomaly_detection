@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Sentinel · Devices{% endblock %}
+{% block head %}<meta http-equiv="refresh" content="15">{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Devices</h1><div class="sub">Every IP address seen in captured flows, noisiest first. Refreshes every 15 s.</div></div></div>
+<div class="card">
+<table><thead><tr><th>IP address</th><th>Type</th><th>Flows sent</th><th>Flows received</th><th>Anomalies (as source)</th><th>Traffic (MB)</th><th>Country</th><th>Last seen</th></tr></thead>
+<tbody>
+{% for d in devices %}
+<tr><td>{{ d.ip }}</td>
+<td><span class="pill {{ 'L' if d.kind == 'Local' else ('' if d.kind == 'Multicast' else 'M') }}">{{ d.kind }}</span></td>
+<td>{{ d.sent }}</td><td>{{ d.received }}</td>
+<td>{% if d.anomalies %}<span class="pill H">{{ d.anomalies }}</span>{% else %}0{% endif %}</td>
+<td>{{ d.mb }}</td><td>{{ d.flag }} {{ d.country }}</td><td>{{ d.last }}</td></tr>
+{% else %}
+<tr><td colspan="8" class="empty">No devices yet. Start a capture from the Dashboard.</td></tr>
+{% endfor %}
+</tbody></table></div>
+{% endblock %}

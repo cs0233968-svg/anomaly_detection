@@ -1,271 +1,141 @@
-Sentinel - AI-Powered Network Anomaly Detection System
+# Sentinel: Flow-Based Network Anomaly Detection
 
-Sentinel is a real-time AI-powered Network Anomaly Detection System designed to assist Security Operations Center (SOC) analysts in monitoring network traffic, detecting suspicious activity, and responding to potential threats.
+Sentinel watches live network traffic, groups packets into **flows**, and flags suspicious ones with a **Random Forest trained on the real CIC-IDS2017 dataset**, plus a **rule that detects port scans** (MITRE ATT&CK T1046). Alerts appear on a Flask dashboard (live timeline, attack types, alerts, devices, model metrics) and can be emailed. Each alert is tagged with a **MITRE ATT&CK** technique.
 
-The application captures live network packets using Scapy, extracts relevant traffic features, classifies packets using machine learning models trained on the CICIDS2017 dataset, visualizes traffic through a web dashboard, and generates automated security alerts.
-
----
-
-Features
-
-- Live packet capture using Scapy
-- Real-time network traffic monitoring
-- Machine learning-based anomaly detection
-- Random Forest classifier trained on the CICIDS2017 dataset
-- Comparison of Random Forest, Isolation Forest, and Local Outlier Factor models
-- Real-time Flask web dashboard
-- Live packet statistics and anomaly tracking
-- Interactive traffic visualization
-- Email alerts for detected threats
-- Configurable alert cooldown mechanism
-- Windows Security Event Log monitoring
-- Failed login detection
-- Login activity logging
-- Geo-IP lookup with country, city, and ISP information
-- Administrator-defined high-risk country prioritization
-- Network traffic history and event logging
+Built as a student SOC project (BSc Cyber Security) to learn how detection actually works: real data, honest evaluation, and where machine learning is not enough.
 
 ---
 
-Attack Types Detected
+## Results (held-out test set)
 
-- Distributed Denial of Service (DDoS)
-- DoS Hulk
-- Port Scanning
-- FTP Brute Force
-- SSH Brute Force
-- Web Attacks
-- Network Anomalies
+Data: CIC-IDS2017 Tuesday, Wednesday and Friday files, cleaned to **1,294,639 flows** (25.1% attacks).
+Split: 70% train / 30% test (388,392 flows), stratified. The test set was never used for training.
 
----
+| Model | Precision | Recall | F1 | False-alarm rate |
+|---|---|---|---|---|
+| **Random Forest** (supervised) | 0.9910 | 0.9962 | **0.9936** | 0.31% |
+| Isolation Forest (unsupervised, trained on benign only) | 0.6795 | 0.1262 | 0.2129 | 2.00% |
 
-Machine Learning Models
+**Random Forest confusion matrix:** 289,923 benign correct, 887 false alarms, 374 missed attacks, 97,208 attacks caught.
 
-The following machine learning models were evaluated during development:
+### Recall per attack type
 
-Model| Purpose
-Random Forest| Primary detection model
-Isolation Forest| Unsupervised anomaly detection
-Local Outlier Factor| Anomaly detection comparison
+| Attack | Random Forest | Isolation Forest | Test flows |
+|---|---|---|---|
+| DDoS | 99.92% | 2.14% | 38,288 |
+| DoS Hulk | 99.61% | 22.32% | 50,082 |
+| DoS slowloris | 99.38% | 18.39% | 1,463 |
+| DoS Slowhttptest | 99.16% | 0.26% | 1,554 |
+| DoS GoldenEye | 98.90% | 0.00% | 3,084 |
+| FTP-Patator | 99.77% | 0.00% | 1,279 |
+| SSH-Patator | 97.88% | 0.00% | 945 |
+| PortScan | 98.14% | 5.38% | 483 |
+| Bot | 85.79% | 3.74% | 401 |
+| Heartbleed | 66.67% (3 flows, not meaningful) | 100% (3 flows) | 3 |
 
-Random Forest produced the best overall performance and was selected for deployment.
+**Why Isolation Forest does badly here:** it assumes attacks are rare, unusual points. In this dataset DoS and DDoS make up a large share of the data and form dense, repeated clusters, so they do not look like outliers. Isolation Forest is better suited to unknown (zero-day) behaviour than to known attack types.
 
----
+### Multiclass model (which attack is it?)
 
-Technology Stack
+A second Random Forest predicts the attack **type**, so alerts show names like DDoS or Port scan instead of just "anomaly". Heartbleed (only 11 flows) is merged into "Other attack".
 
-Programming Language
+* Accuracy 0.9961, macro F1 0.9399.
+* Treated as benign vs attack it gives precision 0.9880, recall 0.9970, F1 0.9925.
+* Weakest classes: **Bot** (F1 0.74, precision 0.59) and **PortScan** (F1 0.92, precision 0.88).
 
-- Python
-
-Backend
-
-- Flask
-
-Machine Learning
-
-- Scikit-learn
-- Random Forest
-- Isolation Forest
-- Local Outlier Factor
-
-Networking
-
-- Scapy
-
-Data Processing
-
-- Pandas
-- NumPy
-
-Frontend
-
-- HTML
-- CSS
-- JavaScript
-- Chart.js
-
-Additional Services
-
-- Gmail SMTP
-- ip-api.com
+| Detected as | MITRE ATT&CK |
+|---|---|
+| Port scan | T1046 Network Service Discovery |
+| FTP-Patator, SSH-Patator | T1110 Brute Force |
+| DDoS | T1498 Network Denial of Service |
+| DoS Hulk, GoldenEye, slowloris, Slowhttptest | T1499 Endpoint Denial of Service |
+| Other attack | T1190 Exploit Public-Facing Application |
 
 ---
 
-Project Structure
+## Live demo: nmap port scan
 
-Sentinel/
-│
-├── templates/
-│   └── dashboard.html
-│
-├── static/
-│   ├── css/
-│   ├── js/
-│   └── images/
-│
-├── data/
-│   └── cicids2017.csv
-│
-├── app.py
-├── live_capture.py
-├── login_monitor.py
-├── train_cicids.py
-├── compare_models.py
-├── generate_cicids.py
-├── model.pkl
-├── scaler.pkl
-├── cicids_features.pkl
-├── model_results.json
-├── requirements.txt
-├── start.bat
-└── README.md
+I ran a SYN scan of 1,000 ports (`nmap -sS -T4 -p 1-1000`) from my Windows PC against my own home router.
+
+* **ML alone** flagged only 3 of roughly 1,000 probe flows. Each probe is a tiny two-packet flow that looks like one failed connection. A port scan is a **pattern across many flows**, which per-flow ML cannot see.
+* **Fix:** an aggregation rule. If one source touches 15 or more ports on one host within an 8-second window, all those flows are flagged as a port scan (**MITRE T1046**). Probes with no reply count too.
+* **After the fix** Sentinel raised 731 anomalies, almost all HIGH severity, during the scan.
+
+![Sentinel detecting an nmap scan](docs/nmap-detection.png)
+
+Lesson: ML and rules complement each other.
 
 ---
 
-Installation
+## How it works
 
-Prerequisites
+```
+Network adapters  ->  Scapy sniffer  ->  Flow table (5-tuple)
+                                            |  every 8 seconds
+                                            v
+                      12 CIC-IDS2017 flow features  ->  Random Forest  ->  attack probability
+                      Port-scan rule (>=15 ports on one host)           ->  MITRE T1046
+                                            |
+                                            v
+                      live_results.csv  ->  Flask dashboard + email alert
+```
 
-- Python 3.10 or later
-- Windows Operating System
-- Npcap
+**Flow features (same as training):** flow duration, forward/backward packet counts, max forward/backward packet length, bytes/s, packets/s, flow / forward / backward inter-arrival time means, packet length mean and standard deviation.
 
-Clone the Repository
+**Severity** comes from the model's attack probability (>=0.95 HIGH, >=0.80 MEDIUM). Traffic from high-risk countries raises the severity of an alert but never creates one.
 
-git clone https://github.com/cs0233968-svg/anomaly_detection.git
+**Dashboard:** Dashboard, Alerts (filter by severity, attack type, detector, IP), Devices and Model & Metrics pages, Start / Stop / Restart capture buttons, CSV export. Port-scan flows are collapsed into one alert row with a flow count. Charts are plain SVG, so nothing loads from the internet.
 
-cd anomaly_detection
-
-Install Dependencies
-
-pip install -r requirements.txt
-
-Train the Machine Learning Model
-
-python generate_cicids.py
-
-python train_cicids.py
-
-Compare Machine Learning Models
-
-python compare_models.py
-
-Run the Application
-
-python app.py
-
-Or launch using:
-
-start.bat
-
-Open your browser and navigate to:
-
-http://localhost:8080
+Other features: GeoIP lookup (background thread), email alerts with cooldown, Windows login monitor (event IDs 4624 and 4625), login-protected dashboard.
 
 ---
 
-Email Alert Configuration
+## Project files
 
-1. Enable Two-Step Verification for your Gmail account.
-2. Generate an App Password.
-3. Update the following values in "live_capture.py":
+| File | Purpose |
+|---|---|
+| `prepare_cicids.py` | Cleans the real CIC-IDS2017 CSVs into one training file |
+| `train_eval.py` | Train/test split, trains both models, prints metrics and confusion matrices |
+| `train_multiclass.py` | Attack-type Random Forest used for alert names and MITRE tags |
+| `train_dayswise.py` | Leave-one-day-out evaluation (train on two days, test on the third) |
+| `live_capture.py` | Flow-based live capture, Random Forest scoring, port-scan rule |
+| `app.py` | Flask dashboard |
+| `login_monitor.py` | Windows login event monitor |
+| `Sentinel.vbs`, `sentinel_launcher.pyw` | One-click launcher (asks for Administrator once) |
 
-SENDER_EMAIL = "your_email@gmail.com"
+## Run it
 
-APP_PASSWORD = "your_app_password"
+1. Install [Npcap](https://npcap.com) (Windows) and Python 3, then:
+   `pip install flask pandas numpy scikit-learn scapy psutil requests`
+2. Download `MachineLearningCSV.zip` from the [CIC-IDS2017 page](https://www.unb.ca/cic/datasets/ids-2017.html) and extract it.
+3. `python prepare_cicids.py "path\to\MachineLearningCVE"`
+4. `python train_eval.py` (creates `model_rf.pkl`, `scaler_cicids.pkl`, `cicids_features.pkl`)
+5. `python train_multiclass.py` (creates `model_rf_multi.pkl`, `scaler_multi.pkl`)
+6. Double-click `Sentinel.vbs`, log in, press **Start Capture**.
 
-Email alerts include:
-
-- Timestamp
-- Source IP
-- Destination IP
-- Threat Severity
-- Predicted Attack Type
-
-A cooldown mechanism is implemented to prevent excessive alert generation.
-
----
-
-Geo-IP Intelligence
-
-The project uses the ip-api.com service to retrieve:
-
-- Country
-- City
-- ISP
-
-Traffic originating from administrator-defined watchlist countries can be assigned higher investigation priority.
+Only scan networks and devices you own.
 
 ---
 
-Skills Demonstrated
+## Limitations (honest list)
 
-- Network Security
-- Packet Analysis
-- Machine Learning
-- Python Development
-- Flask Development
-- Dashboard Development
-- Data Analysis
-- Windows Event Monitoring
-- Network Monitoring
-- Security Automation
-- Threat Detection
+* The random train/test split can place near-identical flows from the same attack run in both sets, so the 99% is **optimistic**. Real performance on another network will be lower.
+* Live flows are cut every 8 seconds, while the training flows were longer. Slow attacks may look different live.
+* Flows with only one packet cannot be scored by the model (the scan rule still counts them).
+* Features approximate CICFlowMeter, the tool that built the dataset, so small differences are possible.
+* The dataset was recorded in a lab network, not on a home network, so expect extra false alarms live.
+* Bot and PortScan precision is weak in the multiclass model, and Heartbleed has only 3 test flows, so its numbers mean nothing.
+* Dashboard data is for the current session only (it resets on start).
+* Only Tuesday, Wednesday and Friday files were used. Monday (benign only) and Thursday are not included.
+* Credentials are currently kept in `config.py` for local use. Moving them into environment variables is planned.
 
----
+## Roadmap
 
-Use Cases
+* Forward alerts to Splunk (HTTP Event Collector) with MITRE tags, so Sentinel acts as a network sensor feeding a SIEM.
+* Run the day-wise evaluation (`train_dayswise.py`) and report those numbers next to the random-split ones. Expect lower scores, because the test day contains attack types not seen in training.
+* PCAP upload page, keep alert history between sessions, longer flow timeout to match training.
+* Unit tests and a Dockerfile.
 
-- Security Operations Center (SOC)
-- Enterprise Network Monitoring
-- Academic Cybersecurity Projects
-- Security Research
-- Threat Detection
-- Intrusion Detection
-- Cybersecurity Demonstrations
+## Dataset citation
 
----
-
-Future Improvements
-
-- Deep Learning Models
-- Docker Deployment
-- REST API
-- Elasticsearch Integration
-- Kibana Dashboards
-- Zeek Integration
-- Suricata Integration
-- SIEM Integration
-- Threat Intelligence Feeds
-- PDF Report Generation
-- Multi-user Authentication
-- Role-Based Access Control
-
----
-
-Disclaimer
-
-This project is intended for educational, research, and authorized network monitoring purposes only. Users are responsible for ensuring they have permission to monitor any network on which the software is deployed.
-
----
-
-Author
-
-Chandveer Singh
-
-B.Sc. Cyber Security Student
-
-GitHub: https://github.com/cs0233968-svg
-
-Email: cs0233968@gmail.com
-
----
-
-License
-
-Copyright © 2026 Chandveer Singh.
-
-All Rights Reserved.
-
-This software and its source code are proprietary and confidential. Unauthorized copying, modification, distribution, reverse engineering, or commercial use of this software, in whole or in part, without prior written permission from the author is strictly prohibited.
+Sharafaldin, I., Lashkari, A. H., Ghorbani, A. A. *Toward Generating a New Intrusion Detection Dataset and Intrusion Traffic Characterization.* ICISSP 2018.
